@@ -1,0 +1,67 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #0a101a; color: #edf4ff; }
+body { margin: 0; }
+.container { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+.top { border-bottom: 1px solid #253245; background: #0f1724; }
+.masthead, .intro, .panel-heading, .controls { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.masthead { min-height: 68px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; font-weight: 750; text-decoration: none; }
+.mark { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 9px; background: #482370; color: #f5edff; font: 700 26px/1 system-ui; }
+.topic, p, footer { color: #aabbd0; }
+.topic { font-size: .875rem; }
+.intro { margin: 42px 0 26px; align-items: flex-end; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; margin-bottom: 10px; }
+h2 { font-size: 1.25rem; }
+.source { flex: 0 0 auto; border: 1px solid #694888; background: #251735; color: #d7baf7; border-radius: 100px; padding: 6px 12px; font-size: .875rem; }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.metric, .panel { background: #101a29; border: 1px solid #26364a; border-radius: 15px; }
+.metric { padding: 17px 20px; }
+.metric h2, .metric p { font-size: .875rem; color: #aabbd0; }
+.metric strong { display: block; margin: 3px 0; font-size: clamp(1.35rem, 3.2vw, 2rem); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.panel { margin-bottom: 18px; overflow: hidden; }
+.panel-heading { padding: 20px 22px 12px; flex-wrap: wrap; }
+.controls { gap: 12px; flex-wrap: wrap; justify-content: flex-start; }
+label { display: grid; gap: 4px; font-size: .875rem; color: #becbdb; }
+button, select { background: #131f30; color: #e5edf7; border: 1px solid #354761; border-radius: 7px; min-height: 40px; font: inherit; font-size: .875rem; padding: 5px 10px; }
+select { appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' stroke='%23bed0e1' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
+button:enabled, select:enabled { cursor: pointer; }
+.toggle { display: flex; gap: 4px; align-self: end; }
+button[aria-pressed=true] { color: #f0ddff; background: #38204f; border-color: #7956a2; }
+:focus-visible { outline: 2px solid #cba5fa; outline-offset: 3px; }
+.chart { min-width: 0; width: 100%; }
+.history { height: clamp(340px, 46vw, 515px); }
+.comparison { height: 340px; }
+.status { padding: 0 22px 14px; font-size: .875rem; }
+.status:empty { display: none; }
+details { margin: 0 22px 20px; border-top: 1px solid #26364a; padding-top: 12px; }
+summary { cursor: pointer; color: #d7baf7; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 8px; border-bottom: 1px solid #26364a; white-space: nowrap; }
+th:first-child { text-align: left; }
+footer { padding: 2px 0 26px; font-size: .875rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 640px) {
+  .container { width: calc(100% - 24px); }
+  .intro { align-items: flex-start; flex-direction: column; margin-top: 26px; }
+  .metrics { gap: 6px; }
+  .metric { padding: 10px 8px; }
+  .metric h2 { min-height: 2.8em; }
+  .panel-heading { padding-inline: 12px; }
+  .topic { text-align: right; }
+}
+.history > canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.history > canvas:active { cursor: grabbing; }
+
+.correlation { height: clamp(330px, 55vw, 520px); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.tabs a { color: #becbdb; border-radius: 7px; padding: 6px 9px; text-decoration: none; font-size: .875rem; }
+.tabs a[aria-current="page"] { color: #f0ddff; background: #38204f; }
+.model-chart { height: clamp(330px, 44vw, 470px); }
+
+.spatial-metrics { padding: 0 22px; }
+@media (max-width: 550px) {
+  .masthead { flex-wrap: wrap; justify-content: flex-start; gap: 6px; padding-block: 10px; }
+}
