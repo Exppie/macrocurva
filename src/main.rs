@@ -1,10 +1,8 @@
-mod curves;
-mod models;
-mod spatial;
+mod api;
 
-use axum::{http::StatusCode, response::Html, routing::get, Json, Router};
-use curves::Curves;
+use axum::{extract::Query, http::StatusCode, response::Html, routing::get, Json, Router};
 use leptos::prelude::*;
+use macrocurva::{curves::Curves, models, spatial};
 use std::{net::SocketAddr, sync::Arc};
 
 #[tokio::main]
@@ -20,6 +18,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     let curves = Arc::new(curves);
     let spatial_demo = spatial::example().map(Arc::new);
+    let analytics_curves = Arc::clone(&curves);
+    let scenario_curves = Arc::clone(&curves);
     let app = Router::new()
         .route("/espacial", get(spatial_page))
         .route(
@@ -50,6 +50,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Err(error) => Err(*error),
                     }
                 }
+            }),
+        )
+        .route(
+            "/api/analise",
+            get(move || {
+                let curves = Arc::clone(&analytics_curves);
+                async move {
+                    macrocurva::analytics::analyze(&curves)
+                        .map(Json)
+                        .map_err(|error| {
+                            api::analytics_error(StatusCode::UNPROCESSABLE_ENTITY, error)
+                        })
+                }
+            }),
+        )
+        .route(
+            "/api/analise/cenario",
+            get(move |Query(query): Query<api::ScenarioQuery>| {
+                let curves = Arc::clone(&scenario_curves);
+                async move { api::scenario_response(&curves, query).await }
             }),
         )
         .route(
@@ -159,6 +179,32 @@ async fn index() -> Html<String> {
                             <thead><tr><th scope="col">"Prazo"</th><th id="table-current" scope="col">"Referência"</th><th id="table-previous" scope="col">"Comparação"</th><th scope="col">"Diferença (pb)"</th></tr></thead>
                             <tbody id="rates"></tbody>
                         </table></div></details>
+                    </section>
+                    <section class="panel" aria-labelledby="analytics-title">
+                        <div class="panel-heading">
+                            <div><h2 id="analytics-title">"Curva analítica"</h2>
+                                <p>"Fatores observáveis, forwards entre vértices e cenário em pontos-base."</p></div>
+                            <label>"Data" <select id="analytics-date" disabled></select></label>
+                        </div>
+                        <div class="metrics analytics-metrics">
+                            <Metric label="Nível · 12 meses" id="analytics-level"/>
+                            <Metric label="Inclinação · 12–60 meses" id="analytics-slope"/>
+                            <Metric label="Curvatura · vértice interno" id="analytics-curvature"/>
+                        </div>
+                        <div class="scenario-controls" aria-label="Choques do cenário">
+                            <label>"Nível (pb)" <input id="scenario-level" type="range" min="-300" max="300" value="0" step="1" disabled/><output id="scenario-level-output" for="scenario-level">"0 pb"</output></label>
+                            <label>"Inclinação (pb)" <input id="scenario-slope" type="range" min="-300" max="300" value="0" step="1" disabled/><output id="scenario-slope-output" for="scenario-slope">"0 pb"</output></label>
+                            <label>"Curvatura (pb)" <input id="scenario-curvature" type="range" min="-300" max="300" value="0" step="1" disabled/><output id="scenario-curvature-output" for="scenario-curvature">"0 pb"</output></label>
+                        </div>
+                        <div id="analytics-chart" class="chart comparison" role="region" aria-label="Curva base e curva de cenário"></div>
+                        <p id="analytics-status" class="status" role="status" aria-live="polite">"Carregando a análise…"</p>
+                        <div class="table-wrap">
+                            <table id="analytics-table">
+                                <caption>"Taxas observadas e cenário por prazo"</caption>
+                                <thead><tr><th scope="col">"Prazo"</th><th scope="col">"Base (% a.a.)"</th><th scope="col">"Cenário (% a.a.)"</th><th scope="col">"Forward (% a.a.)"</th></tr></thead>
+                                <tbody id="analytics-rates"></tbody>
+                            </table>
+                        </div>
                     </section>
                     <section class="panel" aria-labelledby="correlation-title">
                         <div class="panel-heading">

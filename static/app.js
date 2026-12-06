@@ -294,11 +294,83 @@ async function initialize() {
     });
   }
 
+  async function initializeAnalytics() {
+    const response = await fetch("/api/analise");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const analysis = await response.json();
+    const dateSelect = element("analytics-date");
+    const controls = ["scenario-level", "scenario-slope", "scenario-curvature"];
+    const dateRows = analysis.series.slice().reverse();
+    dateSelect.replaceChildren(...dateRows.map(({ date }) => new Option(displayDate(date), date)));
+
+    const shockValue = (id) => Number(element(id).value);
+    const shockLabel = (value) => `${value > 0 ? "+" : ""}${value} pb`;
+    const updateShockLabels = () => {
+      for (const [input, output] of [["scenario-level", "scenario-level-output"], ["scenario-slope", "scenario-slope-output"], ["scenario-curvature", "scenario-curvature-output"]]) {
+        element(output).textContent = shockLabel(shockValue(input));
+      }
+    };
+    const selectedRow = () => analysis.series.find(({ date }) => date === dateSelect.value);
+    const drawAnalytics = async () => {
+      updateShockLabels();
+      const row = selectedRow();
+      if (!row) return;
+      const params = new URLSearchParams({
+        date: row.date,
+        level_bp: String(shockValue("scenario-level")),
+        slope_bp: String(shockValue("scenario-slope")),
+        curvature_bp: String(shockValue("scenario-curvature")),
+      });
+      const scenarioResponse = await fetch(`/api/analise/cenario?${params}`);
+      const scenario = await scenarioResponse.json();
+      if (!scenarioResponse.ok) throw new Error(scenario.message || `HTTP ${scenarioResponse.status}`);
+      const factors = scenario.scenario_factors;
+      element("analytics-level-value").textContent = `${number(factors.level_pct)}%`;
+      element("analytics-slope-value").textContent = `${number(factors.slope_pct)} p.p.`;
+      element("analytics-curvature-value").textContent = factors.curvature_pct == null
+        ? "Indisponível"
+        : `${number(factors.curvature_pct)} p.p.`;
+      element("analytics-level-detail").textContent = `Base: ${number(scenario.base_factors.level_pct)}%`;
+      element("analytics-slope-detail").textContent = `Base: ${number(scenario.base_factors.slope_pct)} p.p.`;
+      element("analytics-curvature-detail").textContent = `Base: ${scenario.base_factors.curvature_pct == null ? "indisponível" : `${number(scenario.base_factors.curvature_pct)} p.p.`}`;
+      element("analytics-status").textContent = `Data ${displayDate(row.date)} · cenário em memória`;
+      const forwardByStart = new Map(scenario.forwards.map((forward) => [forward.start_months, forward.rate_pct]));
+      const rows = scenario.maturities_months.map((maturity, index) => {
+        const rowElement = document.createElement("tr");
+        const values = [maturityLabel(maturity), number(scenario.base_rates_pct[index]), number(scenario.scenario_rates_pct[index]),
+          forwardByStart.has(maturity) ? number(forwardByStart.get(maturity)) : "—"];
+        rowElement.append(...values.map((value, valueIndex) => {
+          const cell = valueIndex === 0 ? document.createElement("th") : document.createElement("td");
+          if (valueIndex === 0) cell.scope = "row";
+          cell.textContent = value;
+          return cell;
+        }));
+        return rowElement;
+      });
+      element("analytics-rates").replaceChildren(...rows);
+      await Plotly.react(element("analytics-chart"), [
+        { x: scenario.maturities_months.map(maturityLabel), y: scenario.base_rates_pct, mode: "lines+markers", name: "Base", line: { color: "#91adfe" } },
+        { x: scenario.maturities_months.map(maturityLabel), y: scenario.scenario_rates_pct, mode: "lines+markers", name: "Cenário", line: { color: "#b988f0" } },
+      ], { ...layout, xaxis: { ...axis, title: "Prazo" }, yaxis: rateAxis, legend: { orientation: "h", y: -.28 }, margin: { ...layout.margin, b: 85 } }, config);
+    };
+    dateSelect.addEventListener("change", () => drawAnalytics().catch(reportAnalyticsError));
+    for (const id of controls) element(id).addEventListener("input", () => drawAnalytics().catch(reportAnalyticsError));
+    dateSelect.disabled = false;
+    for (const id of controls) element(id).disabled = false;
+    await drawAnalytics();
+  }
+
+  const reportAnalyticsError = (error) => {
+    console.error(error);
+    element("analytics-status").textContent = "Falha ao carregar a análise da curva.";
+  };
+
   const reportChartError = (error) => {
     console.error(error);
     status.textContent = "Falha ao desenhar o gráfico. Recarregue a página para tentar novamente.";
   };
   const comparison = drawComparison().catch(reportChartError);
+  const analytics = initializeAnalytics().catch(reportAnalyticsError);
   for (const id of ["current", "previous"]) {
     element(id).addEventListener("change", () => drawComparison().catch(reportChartError));
     element(id).disabled = false;
@@ -311,7 +383,7 @@ async function initialize() {
   for (const id of ["surface", "heatmap"]) {
     element(id).addEventListener("click", () => changeHistory(id).catch(reportChartError));
   }
-  await Promise.all([comparison, changeHistory().catch(reportChartError), updateCorrelation()]);
+  await Promise.all([comparison, analytics, changeHistory().catch(reportChartError), updateCorrelation()]);
   for (const id of ["range", "surface", "heatmap", "correlation-mode"]) element(id).disabled = false;
 }
 
